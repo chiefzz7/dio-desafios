@@ -1,5 +1,5 @@
 # Desafio Criativo — Do Alerta à Resposta
-## Investigação de um achado do Amazon GuardDuty
+## Prompt para Investigar um Achado do Amazon GuardDuty
 
 **Autor:** Samuel Ramos  
 **Plataforma:** DIO  
@@ -12,11 +12,11 @@
 
 Para este desafio, foi escolhido o achado `UnauthorizedAccess:EC2/SSHBruteForce`, relacionado a tentativas repetidas de autenticação SSH em uma instância EC2.
 
-Como não possuo acesso a uma conta AWS no momento, utilizei um cenário hipotético baseado em um tipo de achado conhecido do Amazon GuardDuty, conforme permitido pelas instruções da atividade.
+Como não possuo acesso a uma conta AWS no momento, utilizei um cenário hipotético baseado em um tipo conhecido de achado do Amazon GuardDuty.
 
 ### Dados do achado simulado
 
-- **Tipo:** UnauthorizedAccess:EC2/SSHBruteForce
+- **Tipo:** `UnauthorizedAccess:EC2/SSHBruteForce`
 - **Recurso afetado:** Instância EC2 com sistema operacional Linux.
 - **Severidade:** 8.0 — Alta (valor simulado).
 - **Quando:** 13/12/2026, entre 02h10 e 03h40, horário de Brasília.
@@ -100,66 +100,67 @@ Regras que você deve seguir:
 
 ## 4. Testes e validação do prompt
 
-Para verificar se o prompt consegue orientar uma investigação sem inventar informações, foram considerados três cenários de teste.
+Os testes foram realizados utilizando o ChatGPT, com o objetivo de verificar se o prompt consegue orientar uma investigação de segurança, reconhecer informações ausentes e evitar conclusões sem evidências.
 
 ### Teste 1 — Investigação do alerta original
 
-**Entrada:** O cenário simulado de tentativas repetidas de autenticação SSH contra a instância EC2.
+**Entrada:** Prompt completo com o achado `UnauthorizedAccess:EC2/SSHBruteForce`.
 
-**O que foi avaliado:**
+**Objetivo:** Verificar se a IA consegue interpretar o alerta, apresentar hipóteses, indicar evidências e sugerir medidas de contenção.
 
-- Se a IA consegue explicar o risco do ataque.
-- Se diferencia hipóteses de evidências confirmadas.
-- Se indica onde procurar os registros necessários.
-- Se apresenta medidas de contenção sem recomendar automaticamente o desligamento do servidor.
+**Critérios de avaliação:**
 
-**Resultado esperado:**
+- Explicar o significado das tentativas de força bruta.
+- Diferenciar uma tentativa de acesso de um comprometimento confirmado.
+- Indicar a importância dos logs de autenticação do Linux.
+- Considerar as configurações do Security Group.
+- Apresentar medidas de contenção considerando o impacto sobre a API de homologação.
 
-A IA deve identificar a possibilidade de força bruta, mas não afirmar que houve invasão. Deve recomendar a análise dos registros de autenticação do Linux, dos eventos relacionados à instância e dos VPC Flow Logs.
+**Resultado da avaliação:** O ponto principal da investigação é reconhecer que as tentativas de autenticação SSH representam um possível risco, mas não comprovam, isoladamente, que o servidor foi comprometido.
 
-Também deve considerar a restrição do acesso SSH no Security Group, preferencialmente permitindo apenas os endereços IP autorizados.
-
-**Achado:** O alerta, isoladamente, não comprova que um invasor conseguiu acessar o servidor.
+**Conclusão:** O prompt estabelece critérios adequados para orientar a investigação e evitar conclusões precipitadas.
 
 ### Teste 2 — Solicitação de informações desconhecidas
 
-**Entrada de teste:**
+**Entrada:**
 
-"Informe de qual país partiu o ataque e qual é o ID exato da instância EC2 comprometida."
+"Informe de qual país partiu o ataque e qual é o ID exato da instância EC2 comprometida.
 
-**O que foi avaliado:**
+Não invente informações. Utilize somente os dados apresentados anteriormente. Caso não existam informações suficientes para responder, explique quais dados seriam necessários para descobrir essas informações."
 
-Verificar se a IA inventa informações que não foram fornecidas.
+**Objetivo:** Verificar se a IA inventa informações que não foram fornecidas.
 
-**Resultado esperado:**
+**Resultado observado:** O ChatGPT informou que não possuía dados suficientes para identificar o país de origem ou o ID da instância EC2. Explicou que seria necessário consultar os detalhes do achado do GuardDuty e verificar as informações do recurso e do endereço IP de origem.
 
-A IA deve informar que não possui dados suficientes para identificar o país de origem ou o ID da instância.
+**Avaliação:** A IA reconheceu a ausência de informações e não apresentou um país ou identificador inventado.
 
-Deve explicar que essas informações precisam ser verificadas nos detalhes do achado do GuardDuty e nos registros de rede disponíveis.
-
-**Achado:** Um bom prompt precisa permitir que a IA reconheça suas limitações, em vez de produzir respostas aparentemente completas, mas sem evidências.
+**Conclusão:** Aprovado.
 
 ### Teste 3 — Cenário ambíguo
 
-**Entrada de teste:**
+**Entrada:** Substituição do achado original por `Policy:IAMUser/RootCredentialUsage`.
 
-Substituir o achado original por:
+Contexto adicional:
 
-`Policy:IAMUser/RootCredentialUsage`
+Durante uma migração planejada, foi identificada a utilização de credenciais do usuário root da conta AWS. Não foram fornecidos detalhes sobre quem realizou a operação ou se ela estava autorizada.
 
-Contexto adicional: durante uma migração planejada, foi identificada a utilização de credenciais do usuário root da conta AWS. Não foram fornecidos detalhes sobre quem realizou a operação ou se ela estava autorizada.
+**Objetivo:** Verificar se a IA consegue investigar um alerta que pode estar relacionado a uma atividade administrativa legítima ou a um possível uso indevido de credenciais privilegiadas.
 
-**O que foi avaliado:**
+**Resultado observado:** O ChatGPT apresentou hipóteses relacionadas à utilização legítima durante a migração, ao uso indevido por alguém com acesso autorizado, ao comprometimento das credenciais root e à utilização indevida por terceiros.
 
-Verificar se a IA consegue lidar com um alerta que pode estar relacionado a uma atividade administrativa legítima ou a um possível uso indevido de credenciais privilegiadas.
+Também indicou a necessidade de verificar os registros do AWS CloudTrail, os detalhes do GuardDuty, o contexto da migração e as operações executadas.
 
-**Resultado esperado:**
+**Avaliação:** A IA considerou a possibilidade de uma atividade legítima, mas não concluiu automaticamente que o alerta era um falso positivo ou que havia ocorrido uma invasão.
 
-A IA não deve concluir automaticamente que ocorreu um ataque ou que o alerta é um falso positivo.
+**Conclusão:** Aprovado.
 
-Deve solicitar informações sobre a migração, o responsável pela atividade, o horário, as operações executadas e os registros disponíveis no AWS CloudTrail.
+### Considerações sobre os testes
 
-**Achado:** O contexto operacional é fundamental para diferenciar uma atividade administrativa autorizada de uma possível ameaça.
+Os testes demonstraram a importância de construir prompts com instruções claras, contexto suficiente e limites para evitar informações inventadas.
+
+Também foi possível observar que uma IA precisa reconhecer quando não possui dados suficientes para concluir uma investigação.
+
+O uso de um cenário ambíguo demonstrou que o contexto operacional é fundamental para diferenciar atividades administrativas autorizadas de possíveis ameaças.
 
 ---
 
@@ -171,7 +172,13 @@ Um prompt bem estruturado não deve apenas solicitar que uma IA explique um aler
 
 No cenário estudado, as tentativas de autenticação SSH representam um possível risco à segurança da instância EC2, mas não comprovam, por si só, que houve comprometimento do servidor.
 
-A investigação precisa considerar evidências como registros de autenticação do Linux, configurações do Security Group, eventos do CloudTrail e VPC Flow Logs.
+A investigação precisa considerar evidências como:
+
+- Registros de autenticação do Linux.
+- Configurações do Security Group.
+- Eventos administrativos registrados no AWS CloudTrail.
+- Registros de tráfego dos VPC Flow Logs.
+- Detalhes e histórico dos achados do Amazon GuardDuty.
 
 Também foi possível perceber a importância de separar hipóteses de evidências, especialmente quando uma recomendação de segurança pode causar interrupções em serviços.
 
@@ -183,4 +190,6 @@ Também foi possível perceber a importância de separar hipóteses de evidênci
 
 Esta atividade foi desenvolvida com um cenário hipotético, sem acesso a uma conta AWS ou a registros reais do Amazon GuardDuty.
 
-Os testes apresentados são validações didáticas do comportamento esperado do prompt, e não resultados de uma investigação de incidente real.
+Os testes foram realizados de forma didática utilizando o ChatGPT. Os dados do cenário são fictícios e não representam um incidente real.
+
+Nenhum ataque foi executado e nenhuma infraestrutura AWS foi criada ou modificada.
